@@ -1,0 +1,77 @@
+# RAG config – Mukund N
+# Zycus assignment – July 8 2026 – Bengaluru
+# spent a while tuning these numbers, might still need adjustment with real data
+# version 1.2
+version: "1.2"
+author: "Mukund N"
+
+scoring:
+  # Weights must sum to 1.0
+  schedule_slippage: 0.25
+  budget_burn: 0.20
+  milestone_health: 0.20
+  blockers: 0.15
+  stakeholder_sentiment: 0.10
+  risk_exposure: 0.10
+
+thresholds:
+  green_min: 75
+  amber_min: 50
+  # <50 = Red
+
+schedule_slippage:
+  # % behind planned
+  green_max: 5.0
+  amber_max: 15.0
+  # >15% = Red signal
+  scoring:
+    perfect: 100  # 0% slippage
+    green_mid: 80
+    amber_mid: 55
+    red_start: 30
+
+budget_burn:
+  # CPI = EV / AC  | or Burn variance %
+  green_cpi_min: 0.95
+  amber_cpi_min: 0.85
+  # variance %
+  green_variance_max: 5
+  amber_variance_max: 15
+
+milestone_health:
+  # % milestones on-time
+  green_min_pct: 90
+  amber_min_pct: 70
+
+blockers:
+  # critical open blockers
+  green_max: 0
+  amber_max: 1
+  # scoring deduction per blocker
+  per_blocker_deduction: 15
+  aging_penalty_days: 7
+  aging_penalty: 10
+
+stakeholder_sentiment:
+  # 1-5 scale
+  green_min: 4.0
+  amber_min: 3.0
+  default_if_missing: 3.5
+
+risk_exposure:
+  # high risks open
+  green_max: 1
+  amber_max: 3
+
+confidence:
+  # Data completeness penalties
+  missing_critical_field: 15
+  missing_optional_field: 5
+  min_confidence: 40
+
+rag_overrides:
+  # Hard Red triggers regardless of score
+  critical_blocker_age_days: 14
+  milestone_miss_critical: true
+  budget_overrun_pct: 25
+  stakeholder_escalation: true
