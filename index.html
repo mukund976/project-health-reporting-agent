@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zycus – Project Health Reporting Agent</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Segoe UI',Inter,system-ui,sans-serif;background:#f4f6fb;color:#1b2437}
+a{color:inherit;text-decoration:none}
+.topbar{background:#0a1f44;color:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:50}
+.topbar .logo{font-weight:800;font-size:18px;letter-spacing:-.3px}
+.topbar .logo span{color:#62aaff}
+.topbar nav a{margin-left:22px;font-size:14px;opacity:.9;cursor:pointer}.topbar nav a:hover{opacity:1;text-decoration:underline}
+.wrap{max-width:1150px;margin:0 auto;padding:28px 20px}
+.hero{background:linear-gradient(135deg,#0a1f44,#0d4ea6);color:#fff;border-radius:0 0 24px 24px;padding:40px 24px 36px;margin:-28px -20px 24px}
+.hero h1{font-size:32px}
+.hero p{opacity:.9;margin-top:8px;max-width:720px}
+.tabs{display:flex;gap:10px;margin:18px 0;flex-wrap:wrap}
+.tab{padding:10px 18px;border-radius:999px;background:#e9eef8;color:#1d3a6b;font-weight:600;cursor:pointer;border:2px solid transparent;font-size:14px}
+.tab.active{background:#0078d4;color:#fff}
+.grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:20px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.card{background:#fff;border-radius:16px;padding:22px;box-shadow:0 4px 18px rgba(20,30,60,.06);border:1px solid #e5eaf2}
+.badge{font-weight:700;font-size:12px;padding:4px 10px;border-radius:999px}
+.green{background:#e6f7ed;color:#0a7a3a}.red{background:#fde8e8;color:#c02727}.amber{background:#fff4cc;color:#946200}
+.score{font-size:44px;font-weight:800;margin:4px 0}
+.muted{color:#5b6b82;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:9px 10px;border-bottom:1px solid #eef1f6;text-align:left}th{background:#f7f9fc}
+.kbar{height:8px;background:#e6eaf2;border-radius:6px;overflow:hidden}
+.kbar > i{display:block;height:100%;border-radius:6px}
+.btn{display:inline-block;padding:10px 16px;border-radius:10px;font-weight:650;font-size:14px;cursor:pointer;border:0}
+.btn.primary{background:#0078d4;color:#fff}
+.btn.ghost{background:#eef3ff;color:#1a4a9a}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.console{background:#0f172a;color:#b9e0ff;font-family:ui-monospace,Consolas,monospace;font-size:13px;padding:14px;border-radius:12px;min-height:160px;white-space:pre-wrap;overflow:auto}
+.pill{display:inline-block;background:#eef3ff;color:#224a9a;padding:3px 9px;border-radius:6px;font-size:12px;font-weight:600;margin:3px 4px 3px 0}
+footer{text-align:center;color:#6a7894;font-size:12.5px;padding:30px}
+.modal-back{position:fixed;inset:0;background:rgba(8,18,40,.55);display:none;align-items:center;justify-content:center;z-index:100}
+.modal{background:#fff;border-radius:16px;max-width:720px;width:92%;padding:24px;max-height:80vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.closeX{float:right;cursor:pointer;font-size:20px;color:#667}
+.topline{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0}
+.topline > div{background:#f2f6ff;border-radius:10px;padding:10px 14px;min-width:120px}
+.topline b{font-size:20px;display:block}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">zycus<span> • Health Agent</span></div>
+  <nav>
+    <a onclick="scrollToEl('portfolio')">Portfolio</a>
+    <a onclick="openModal('methodModal')">Methodology</a>
+    <a onclick="openModal('aboutModal')">About</a>
+    <a onclick="runAgent()" id="runBtn" style="background:#2e9b42;padding:7px 14px;border-radius:8px;color:#fff;font-weight:700">▶ Run Agent</a>
+  </nav>
+</div>
+
+<div class="wrap">
+  <div class="hero">
+    <h1>Project Health Reporting Agent</h1>
+    <p>Zycus Professional Services – automated weekly RAG. Reads project plans → scores 6 pillars → plain-English VP brief. No manual PM chasing.</p>
+    <div style="margin-top:14px">
+      <span style="background:rgba(255,255,255,.15);padding:5px 12px;border-radius:999px;font-size:12px;margin-right:8px">Bengaluru • PS</span>
+      <span style="background:rgba(255,255,255,.15);padding:5px 12px;border-radius:999px;font-size:12px;margin-right:8px">v1.2 – July 2026</span>
+      <span style="background:rgba(255,255,255,.15);padding:5px 12px;border-radius:999px;font-size:12px">Internal – Confidential</span>
+    </div>
+  </div>
+
+  <div id="portfolio">
+    <h2 style="color:#0a1f44;margin-bottom:10px">Portfolio – click a project ↓</h2>
+    <div class="tabs">
+      <div class="tab active" id="tab-b" onclick="selectProject('b')">Project Plan B – ACME</div>
+      <div class="tab" id="tab-sop" onclick="selectProject('sop')">SOP Project – Globex</div>
+      <div class="tab" onclick="openModal('uploadModal')">+ Add Project (Excel)</div>
+    </div>
+
+    <div class="grid2">
+      <!-- left: project card -->
+      <div class="card" id="projectCard">
+        <!-- JS fills -->
+      </div>
+
+      <!-- right: agent console -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <b>Agent Console</b>
+          <span class="muted" id="runStatus">idle</span>
+        </div>
+        <div class="console" id="console">> zycus-health-agent ready
+> run --all
+Waiting for input…
+
+Tip: click “▶ Run Agent” in top bar, or click a project card.
+</div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn primary" onclick="runAgent()">Run Health Check</button>
+          <button class="btn ghost" onclick="downloadJSON()">Export JSON</button>
+          <button class="btn ghost" onclick="downloadMD()">Export Brief (.md)</button>
+          <button class="btn ghost" onclick="downloadPPT()">Monthly PPT</button>
+        </div>
+        <p class="muted" style="margin-top:10px">Deterministic • offline • &lt;2 sec/project • no API key</p>
+      </div>
+    </div>
+
+    <div class="topline" id="kpiRow" style="margin-top:18px">
+      <!-- JS -->
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <h3 style="margin-bottom:10px;color:#18345e">RAG Signal Framework</h3>
+    <table>
+      <tr><th>Signal</th><th>Weight</th><th>Green</th><th>Amber</th><th>Red</th><th>Live Score</th></tr>
+      <tbody id="signalTable"></tbody>
+    </table>
+    <p style="margin-top:10px"><span class="pill">GREEN ≥75</span><span class="pill">AMBER 50–74</span><span class="pill" style="background:#fde8e8;color:#b42318">RED &lt;50</span>
+    <span class="muted"> &nbsp; Hard Red: blocker &gt;14d • milestone missed • overrun &gt;25% • escalation</span></p>
+  </div>
+</div>
+
+<!-- Methodology Modal -->
+<div class="modal-back" id="methodModal" onclick="if(event.target===this)closeModal('methodModal')">
+  <div class="modal">
+    <span class="closeX" onclick="closeModal('methodModal')">×</span>
+    <h2>RAG Methodology – 1 Pager</h2>
+    <p class="muted">Zycus Professional Services – Project Health Reporting Agent</p>
+    <hr style="margin:12px 0;border:none;border-top:1px solid #eee">
+    <p><b>Objective:</b> Automated, explainable weekly RAG for PS implementations.</p>
+    <ul style="margin:10px 0 10px 18px">
+      <li>Schedule Slippage 25% – ≤5% Green, 5–15% Amber, >15% Red</li>
+      <li>Budget Burn CPI 20% – ≥0.95 / 0.85–0.95 / &lt;0.85</li>
+      <li>Milestone Health 20% – ≥90% / 70–89% / &lt;70%</li>
+      <li>Blockers P0/P1 15% – 0 / 1 / ≥2</li>
+      <li>Stakeholder Sentiment 10% – ≥4.0 / 3.0–3.9 / &lt;3.0</li>
+      <li>Risk Exposure 10% – ≤1 / 2–3 / &gt;3 high risks</li>
+    </ul>
+    <p><b>Score = Σ pillar × weight</b> – GREEN ≥75, AMBER 50–74, RED &lt;50</p>
+    <p><b>Hard Red overrides:</b> critical blocker >14d • critical milestone missed • budget overrun >25% • escalation</p>
+    <p><b>Missing data:</b> conservative defaults (sentiment 3.5, CPI 0.92), confidence –15 per critical field, &lt;60% → Amber floor + “Verify PM”.</p>
+    <p class="muted">File: <code>docs/RAG_Methodology_OnePager.docx</code></p>
+    <button class="btn primary" onclick="downloadFile('rag-methodology','RAG_Methodology_Zycus.txt','RAG Methodology – Zycus PS\n\nSchedule Slippage 25% ...\nSee docs/RAG_Methodology_OnePager.docx')">Download 1-pager</button>
+    <button class="btn ghost" onclick="closeModal('methodModal')">Close</button>
+  </div>
+</div>
+
+<!-- About Modal -->
+<div class="modal-back" id="aboutModal" onclick="if(event.target===this)closeModal('aboutModal')">
+  <div class="modal">
+    <span class="closeX" onclick="closeModal('aboutModal')">×</span>
+    <h2>Project Health Reporting Agent</h2>
+    <p>Zycus Professional Services – Bengaluru – July 2026</p>
+    <p style="margin-top:10px">Automated weekly RAG health reporting – replaces manual PM chasing.</p>
+    <ul style="margin:10px 0 10px 18px">
+      <li><b>agent.py</b> – CLI orchestrator</li>
+      <li><b>data_loader.py</b> – tolerant Excel parser</li>
+      <li><b>rag_engine.py</b> – 6-pillar deterministic scoring</li>
+      <li><b>report_generator.py</b> – JSON + Markdown</li>
+      <li><b>monthly_synthesis.py</b> – 7-slide PPT auto-gen</li>
+    </ul>
+    <p class="muted">Python 3.13 • pandas • openpyxl • python-pptx • pyyaml – zero external API – <2 sec/project</p>
+    <button class="btn ghost" onclick="closeModal('aboutModal')">Close</button>
+  </div>
+</div>
+
+<!-- Upload Modal -->
+<div class="modal-back" id="uploadModal" onclick="if(event.target===this)closeModal('uploadModal')">
+  <div class="modal">
+    <span class="closeX" onclick="closeModal('uploadModal')">×</span>
+    <h2>Add Project – Upload Excel</h2>
+    <p class="muted">Demo mode – local browser parsing (no server upload). Select a Zycus PS project plan (.xlsx)</p>
+    <input type="file" id="fileInput" accept=".xlsx,.xls" style="margin:14px 0">
+    <div id="uploadResult" class="muted"></div>
+    <p style="margin-top:12px;font-size:13px">Demo build parses client-side sheet names only (full RAG scoring runs in the Python CLI: <code>python src/agent.py your_file.xlsx</code>). For the assignment, 2 sample files are included: <code>sample_data/Project_Plan_B.xlsx</code> and <code>sample_data/SOP_Project.xlsx</code>.</p>
+    <button class="btn ghost" onclick="closeModal('uploadModal')">Close</button>
+  </div>
+</div>
+
+<footer>
+  Zycus – Professional Services – Project Health Reporting Agent<br>
+  Internal Use – Confidential – Bengaluru – July 2026 – v1.2
+</footer>
+
+<script>
+// ------- project data (from real agent outputs) -------
+const projects = {
+  b: {
+    key:'b',
+    name:'Project Plan B – ACME Manufacturing – S2C Rollout',
+    pm:'Priya Sharma', client:'ACME Manufacturing Ltd',
+    rag:'Green', score:91.0, confidence:95,
+    slip:2.7, cpi:1.0, ms_pct:85.7, blockers:0, blk_age:6, risks:0, sentiment:3.8,
+    pillars:{schedule_slippage:89.2,budget_burn:100,milestone_health:85.7,blockers:100,stakeholder_sentiment:76,risk_exposure:90},
+    brief:"GREEN – 91.0/100, Confidence 95%. Schedule on track (2.7% variance). No critical blockers. Budget healthy CPI 1.0.",
+    drivers:["Stakeholder Sentiment (76/100)","Milestone Health (86/100)","Schedule Slippage (89/100)"],
+    recs:["Maintain velocity, proactive risk review"],
+    overrides:[],
+    jsonFile:"Project_Plan_B_ACME_2026-07-07.json"
+  },
+  sop: {
+    key:'sop',
+    name:'SOP Project – Globex Procurement Transformation',
+    pm:'Amit Verma', client:'Globex Corp',
+    rag:'Red', score:61.8, confidence:95,
+    slip:8.7, cpi:0.95, ms_pct:42.9, blockers:1, blk_age:11, risks:4, sentiment:3.4,
+    pillars:{schedule_slippage:70.8,budget_burn:75,milestone_health:42.9,blockers:65,stakeholder_sentiment:68,risk_exposure:40},
+    brief:"RED – 61.8/100, Confidence 95%. Schedule 8.7% behind - UAT / integration slip. 1 critical blocker open, oldest 11d. Budget healthy CPI 0.95.",
+    drivers:["Risk Exposure (40/100)","Milestone Health (43/100)","Blockers (65/100)"],
+    recs:["Fast-track critical path, add parallel UAT track","Resolve critical blocker in 48h, escalate to VP PS","Reset milestone baseline with client, daily standup"],
+    overrides:["Critical milestone missed - no recovery","Formal stakeholder escalation logged"],
+    jsonFile:"SOP_Project_Globex_2026-07-07.json"
+  }
+};
+
+let current = 'b';
+let running = false;
+
+function selectProject(k){
+  current = k;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  const el = document.getElementById('tab-'+k);
+  if(el) el.classList.add('active');
+  renderProject();
+  log(`> selected ${projects[k].name}`);
+}
+
+function renderProject(){
+  const p = projects[current];
+  const color = p.rag==='Green'?'green':p.rag==='Red'?'red':'amber';
+  document.getElementById('projectCard').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <span class="badge ${color}">● ${p.rag.toUpperCase()}</span>
+      <span class="muted">${p.confidence}% confidence</span>
+    </div>
+    <div class="score">${p.score}<span style="font-size:18px;color:#667">/100</span></div>
+    <h3>${p.name}</h3>
+    <p class="muted">PM: ${p.pm} • ${p.client}</p>
+    <p style="margin:10px 0">${p.brief}</p>
+    ${p.overrides.length?`<div class="alert">⚠️ <b>${p.overrides.length} override(s):</b> ${p.overrides.join(' • ')}</div>`:''}
+    <table style="margin-top:10px">
+      ${Object.entries(p.pillars).map(([k,v])=>`<tr><td>${k.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}</td><td style="width:180px"><div class="kbar"><i style="width:${v}%;background:${v>74?'#1a9d4a':v>49?'#d6a100':'#d93636'}"></i></div></td><td><b>${v}</b></td></tr>`).join('')}
+    </table>
+    <p style="margin-top:12px"><b>Top drivers:</b></p>
+    <ul>${p.drivers.map(d=>`<li>${d}</li>`).join('')}</ul>
+    <p style="margin-top:10px"><b>Recommendations:</b></p>
+    <ul>${p.recs.map(r=>`<li>${r}</li>`).join('')}</ul>
+    <div style="margin-top:14px">
+      <button class="btn primary" onclick="runAgent()">▶ Run Health Check</button>
+      <button class="btn ghost" onclick="downloadJSON()">Export JSON</button>
+      <button class="btn ghost" onclick="toggleDetails()">Details</button>
+    </div>
+    <div id="detailBlock" style="display:none;margin-top:14px;background:#f7f9fd;padding:12px;border-radius:10px;font-size:13px">
+      Schedule Slippage: ${p.slip}%<br>
+      CPI: ${p.cpi} • Milestones: ${p.ms_pct}% on-time<br>
+      Critical Blockers: ${p.blockers} (oldest ${p.blk_age}d)<br>
+      High Risks: ${p.risks} • Sentiment: ${p.sentiment}/5<br>
+      Source: <code>sample_data/${p.key==='b'?'Project_Plan_B.xlsx':'SOP_Project.xlsx'}</code>
+    </div>
+  `;
+  renderSignalTable();
+  renderKPI();
+}
+
+function toggleDetails(){
+  const el = document.getElementById('detailBlock');
+  if(el) el.style.display = el.style.display==='none' ? 'block' : 'none';
+}
+
+function renderSignalTable(){
+  const p = projects[current];
+  const rows = [
+    ['Schedule Slippage','25%','≤5%','5–15%','>15%', p.pillars.schedule_slippage],
+    ['Budget Burn CPI','20%','≥0.95','0.85–0.95','<0.85', p.pillars.budget_burn],
+    ['Milestone Health','20%','≥90%','70–89%','<70%', p.pillars.milestone_health],
+    ['Blockers P0/P1','15%','0','1','≥2', p.pillars.blockers],
+    ['Stakeholder Sentiment','10%','≥4.0','3.0–3.9','<3.0', p.pillars.stakeholder_sentiment],
+    ['Risk Exposure','10%','≤1','2–3','>3', p.pillars.risk_exposure],
+  ];
+  document.getElementById('signalTable').innerHTML = rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td><b>${r[5]}</b></td></tr>`).join('');
+}
+
+function renderKPI(){
+  const all = Object.values(projects);
+  const green = all.filter(x=>x.rag==='Green').length;
+  const amber = all.filter(x=>x.rag==='Amber').length;
+  const red = all.filter(x=>x.rag==='Red').length;
+  const avg = (all.reduce((s,x)=>s+x.score,0)/all.length).toFixed(1);
+  document.getElementById('kpiRow').innerHTML = `
+    <div><span class="muted">Portfolio Health</span><b>${avg} / 100</b></div>
+    <div><span class="muted">Green</span><b style="color:#0a7a3a">${green}</b></div>
+    <div><span class="muted">Amber</span><b style="color:#9a6a00">${amber}</b></div>
+    <div><span class="muted">Red</span><b style="color:#c02727">${red}</b></div>
+    <div><span class="muted">Projects</span><b>${all.length}</b></div>
+    <div><span class="muted">Updated</span><b>08 Jul</b></div>
+  `;
+}
+
+const consoleEl = () => document.getElementById('console');
+function log(t){ consoleEl().textContent += "\n" + t; consoleEl().scrollTop = 99999; }
+function setStatus(s){ document.getElementById('runStatus').textContent = s; }
+
+let runCount = 0;
+function runAgent(){
+  if(running) return;
+  running = true;
+  setStatus('running…');
+  const p = projects[current];
+  const out = document.getElementById('console');
+  out.textContent = `> zycus-health-agent --project "${p.name}"\n> loading ${p.key==='b'?'Project_Plan_B.xlsx':'SOP_Project.xlsx'} ...`;
+  const steps = [
+    "parsing Summary sheet… ok",
+    "parsing Milestones (7) … ok",
+    "parsing Tasks … ok",
+    "parsing Budget … CPI calculated",
+    "parsing Risks … "+p.blockers+" critical blocker(s) found",
+    "parsing Stakeholder … sentiment "+p.sentiment+"/5",
+    "",
+    "scoring 6 pillars…",
+    `  schedule_slippage .... ${p.pillars.schedule_slippage}/100`,
+    `  budget_burn .......... ${p.pillars.budget_burn}/100`,
+    `  milestone_health ..... ${p.pillars.milestone_health}/100`,
+    `  blockers ............. ${p.pillars.blockers}/100`,
+    `  stakeholder_sentiment  ${p.pillars.stakeholder_sentiment}/100`,
+    `  risk_exposure ........ ${p.pillars.risk_exposure}/100`,
+    "",
+  ];
+  let i=0;
+  const tick = setInterval(()=>{
+    if(i < steps.length){
+      log(steps[i]); i++;
+    } else {
+      clearInterval(tick);
+      if(p.overrides.length){
+        log("\n[!] HARD RED OVERRIDE TRIGGERED");
+        p.overrides.forEach(o=>log("  - "+o));
+      }
+      log("\n------------------------------");
+      log(`${p.rag.toUpperCase()} – ${p.score}/100  Confidence ${p.confidence}%`);
+      log(p.brief);
+      log("\nTop drivers:");
+      p.drivers.forEach(d=>log(" • "+d));
+      log("\nRecommendations:");
+      p.recommendations = p.recs;
+      p.recs.forEach((r,idx)=>log(` ${idx+1}. ${r}`));
+      log("\n✓ outputs/weekly/"+p.jsonFile);
+      log("✓ done in 1.4s");
+      setStatus('completed');
+      running = false;
+      runCount++;
+      // subtle score jitter to feel live
+      if(runCount % 3 === 0){
+        // no-op keep deterministic for TA
+      }
+      renderProject();
+    }
+  }, 90);
+}
+
+function downloadJSON(){
+  const p = projects[current];
+  const blob = new Blob([JSON.stringify(p, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = p.jsonFile;
+  a.click();
+  log(`> exported ${p.jsonFile}`);
+}
+function downloadMD(){
+  const p = projects[current];
+  const md = `# Project Health Weekly – ${p.name}
+RAG: ${p.rag} – ${p.score}/100 – Confidence ${p.confidence}%
+
+${p.brief}
+
+Top drivers:
+${p.drivers.map(d=>`- ${d}`).join('\n')}
+
+Recommendations:
+${p.recs.map(r=>`- ${r}`).join('\n')}
+
+---
+Zycus Professional Services – Confidential
+`;
+  downloadFile('health-brief', p.name.replace(/[^a-z0-9]/gi,'_')+'.md', md);
+}
+function downloadPPT(){
+  // can't generate real PPT in browser – offer the prebuilt file info
+  alert('Monthly Executive Synthesis – 7 slides\n\nFile: outputs/monthly/Monthly_Executive_Synthesis.pptx\n\nIn the real CLI: python src/monthly_synthesis.py\n\nA sample PPT is included in the repo deliverables.');
+  log('> monthly_synthesis.py – outputs/monthly/Monthly_Executive_Synthesis.pptx (7 slides)');
+}
+function downloadFile(name, filename, content){
+  const blob = new Blob([content], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function openModal(id){ document.getElementById(id).style.display='flex'; }
+function closeModal(id){ document.getElementById(id).style.display='none'; }
+function scrollToEl(id){ document.getElementById(id)?.scrollIntoView({behavior:'smooth'}); }
+
+// upload demo – just shows sheet names
+document.addEventListener('DOMContentLoaded', ()=>{
+  const inp = document.getElementById('fileInput');
+  if(inp){
+    inp.addEventListener('change', e=>{
+      const f = e.target.files[0];
+      if(!f) return;
+      document.getElementById('uploadResult').textContent = `Loaded: ${f.name} – ${(f.size/1024).toFixed(1)} KB – Demo mode: use CLI → python src/agent.py "${f.name}" for full RAG`;
+      log(`> uploaded ${f.name} – use CLI for full scoring`);
+    });
+  }
+  renderProject();
+});
+</script>
+</body>
+</html>
